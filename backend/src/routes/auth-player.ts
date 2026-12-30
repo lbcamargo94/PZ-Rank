@@ -147,7 +147,10 @@ router.post('/login', async (req: Request, res: Response): Promise<void> => {
   }
 
   if (!row.email_verified_at) {
-    res.status(403).json({ error: 'Email não verificado. Verifique sua caixa de entrada.' });
+    res.status(403).json({
+      error: 'Email não verificado. Peça um novo código de verificação.',
+      error_code: 'email_not_verified',
+    });
     return;
   }
   if (row.deleted_at) {
@@ -311,9 +314,25 @@ router.post('/reset-password', async (req: Request, res: Response): Promise<void
 
   const password_hash = await bcrypt.hash(password!, 10);
 
+  // O link chegou pelo email do jogador: usá-lo prova que o email é dele. Conta ainda
+  // não verificada (ex.: o código do cadastro expirou) fica verificada aqui, com o mesmo
+  // status que a verificação normal daria (lista de banidos → pendente).
+  const { data: playerData } = await supabase
+    .from('players')
+    .select('email_verified_at, status')
+    .eq('id', row.player_id)
+    .maybeSingle();
+  const pRow = playerData as { email_verified_at: string | null; status: string } | null;
+  const playerUpdate: Record<string, unknown> = { password_hash };
+  if (pRow && !pRow.email_verified_at) {
+    playerUpdate.email_verified_at = now;
+    // Só sai de "pendente": conta rejeitada pela moderação continua rejeitada.
+    if (pRow.status === 'pending') playerUpdate.status = await statusAfterVerification(row.player_id);
+  }
+
   await Promise.all([
     supabase.from('player_tokens').update({ used_at: now }).eq('id', row.id),
-    supabase.from('players').update({ password_hash }).eq('id', row.player_id),
+    supabase.from('players').update(playerUpdate).eq('id', row.player_id),
   ]);
 
   res.json({ message: 'Senha redefinida com sucesso!' });

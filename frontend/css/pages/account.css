@@ -134,6 +134,21 @@
 
 .login-register-btn { justify-content: center; }
 
+/* Login recusado com "Email não verificado": atalho para receber um novo código. */
+.login-unverified {
+  margin-top: 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--amber-border);
+  border-radius: var(--radius);
+  background: var(--amber-dim);
+}
+.login-unverified p {
+  margin-bottom: 12px;
+  color: var(--text-1);
+  font-size: 16px;
+}
+.login-unverified .btn-block { justify-content: center; }
+
 .login-remember-label {
   display: flex;
   align-items: center;

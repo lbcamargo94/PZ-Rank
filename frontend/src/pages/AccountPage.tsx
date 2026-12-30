@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import loginBg from '../../assets/background/tela-de-login.webp';
 import { useToast } from '../hooks/useToast';
 import { Toast } from '../components/Toast';
-import { apiPlayerLogin } from '../lib/api';
+import { apiPlayerLogin, ApiError } from '../lib/api';
 import type { PlayerSession } from '../types';
 
 const PLAYER_SESSION_KEY = 'player_session';
@@ -30,6 +30,7 @@ function LoginForm({ onLogin }: { onLogin: (s: PlayerSession) => void }) {
   const [rememberMe, setRememberMe] = useState(true);
   const [loading,    setLoading]    = useState(false);
   const [showPass,   setShowPass]   = useState(false);
+  const [unverified, setUnverified] = useState(false);
   const { toast, showToast, clearToast } = useToast();
 
   const emailOk   = RE_EMAIL_LOGIN.test(email.trim());
@@ -39,10 +40,13 @@ function LoginForm({ onLogin }: { onLogin: (s: PlayerSession) => void }) {
     e.preventDefault();
     if (!canSubmit) return;
     setLoading(true);
+    setUnverified(false);
     try {
       const data = await apiPlayerLogin(email.trim(), password, rememberMe);
       onLogin({ ...data, rememberMe });
     } catch (err) {
+      // Conta criada mas o código do cadastro não foi confirmado: leva direto ao reenvio.
+      if (err instanceof ApiError && err.code === 'email_not_verified') setUnverified(true);
       showToast((err as Error).message, 'error');
     } finally {
       setLoading(false);
@@ -135,6 +139,19 @@ function LoginForm({ onLogin }: { onLogin: (s: PlayerSession) => void }) {
               ? <><i className="ti ti-loader-2" /> Entrando...</>
               : <><i className="ti ti-login" /> Entrar</>}
           </button>
+
+          {unverified && (
+            <div className="login-unverified" role="alert">
+              <p>Seu e-mail ainda não foi confirmado. Receba um novo código para ativar a conta.</p>
+              <Link
+                to="/verificar-conta"
+                state={{ email: email.trim() }}
+                className="btn-primary btn-block"
+              >
+                <i className="ti ti-mail-forward" /> Enviar novo código
+              </Link>
+            </div>
+          )}
         </form>
 
         <div className="login-divider"><span>ou</span></div>

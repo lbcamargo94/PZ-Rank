@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { apiResendRegistrationOtp, apiConfirmRegistrationOtp } from '../lib/api';
 import { OtpInput } from '../components/OtpInput';
 import { useToast } from '../hooks/useToast';
@@ -11,7 +11,10 @@ type Step = 'email' | 'otp' | 'done' | 'verified';
 
 export function ResendVerificationPage() {
   const [step,    setStep]    = useState<Step>('email');
-  const [email,   setEmail]   = useState('');
+  // Vindo do login com "Email não verificado": o e-mail já chega preenchido.
+  const location = useLocation();
+  const initialEmail = (location.state as { email?: unknown } | null)?.email;
+  const [email,   setEmail]   = useState(typeof initialEmail === 'string' ? initialEmail : '');
   const [code,    setCode]    = useState('');
   const [loading, setLoading] = useState(false);
   const [resendMsg, setResendMsg] = useState('');
